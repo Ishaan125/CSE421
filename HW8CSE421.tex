@@ -1,0 +1,151 @@
+\documentclass[12pt]{article}
+\usepackage{fullpage}
+\usepackage{amssymb,amsmath}
+\usepackage{enumerate}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+
+\newtheorem{theorem}{Theorem}
+
+ \newcommand{\Header}[1]{\begin{center} {\Large\bf #1} \end{center}}
+ \newcommand{\header}[1]{\begin{center} {\large\bf #1} \end{center}}
+\setlength{\parindent}{0.0in}
+\setlength{\parskip}{1ex}
+
+\newcounter{enumResume}
+
+%\newif\ifnotes\notestrue
+\newif\ifnotes\notesfalse
+
+
+\DeclareMathOperator{\Tr}{Tr}
+\newcommand{\Id}{\mathbb I}
+\newcommand{\norm}[1]{\left\Vert#1\right\Vert}
+\newcommand{\set}[1]{\left\{#1\right\}}
+\newcommand{\bra}[1]{\left\langle #1 \right|}
+\newcommand{\ket}[1]{\left| #1 \right\rangle}
+\newcommand{\braket}[2]{\left\langle #1 \middle| #2 \right\rangle}
+\newcommand{\ketbra}[2]{\ket{#1}\!\bra{#2}}
+\newcommand{\dens}[1]{\ket{#1}\!\bra{#1}}
+\newcommand{\matwo}[4]{\left( \begin{array}{cc}#1& #2 \\ #3 &#4 \end{array} \right)}
+\newcommand\id{\mathbb I}
+\newcommand{\C}{\mathbb C}
+
+\begin{document}
+\header{CSE 421, Intro to Algorithms, Autumn 2026, HW 8}
+
+\medskip
+
+\section*{1. Transitivity of reductions}
+
+\begin{enumerate}
+    \item[(a)] False. Let $R_1$ be a reduction from $A$ to $B$ that runs in $O(n^3)$ time and produces an output $R_1(x)$ of length $m = |R_1(x)| = O(n^3)$, and let $R_2$ be a reduction from $B$ to $C$ that takes $O(m^3)$ time to read and process its entire input of length $m$. Then the composed reduction $R(x) = R_2(R_1(x))$ takes $O((n^3)^3) = O(n^9)$ time, not $O(n^3)$.
+
+    \item[(b)] True. By transitivity of Karp reductions,
+    \[
+        x \in A \iff R_1(x) \in B \iff R_2(R_1(x)) \in C.
+    \]
+    For runtime, since $R_1$ takes at most $c_1 n$ steps for an input of length $n$, its output length satisfies $|R_1(x)| \le c_1 n$. Since $R_2$ takes at most $c_2 |y|$ steps on an input $y$, the composition runs in at most
+    \[
+        c_1 n + c_2(c_1 n)
+        = (c_1 + c_1 c_2)n
+        = O(n).
+    \]
+\end{enumerate}
+
+\newpage
+
+\section*{2. Set Cover is NP-complete}
+
+\begin{enumerate}
+    \item[(a)] $\textsc{Set-Cover} \in \text{NP}$: Given an instance $(U, \{S_1, \dots, S_n\}, k)$ and a candidate collection $\mathcal{C} \subseteq \{S_1, \dots, S_n\}$, a verifier checks in polynomial time that $|\mathcal{C}| \le k$ and $\bigcup_{S \in \mathcal{C}} S = U$.
+
+    $\textsc{Vertex-Cover} \le_P \textsc{Set-Cover}$: Given a \textsc{Vertex-Cover} instance $(G=(V,E), k)$ with $V = \{v_1, \dots, v_n\}$, construct a \textsc{Set-Cover} instance $(U, \{S_1, \dots, S_n\}, k)$ in polynomial time($O(|V||E|)$) as follows:
+    \begin{itemize}
+        \item Set $U = E$.
+        \item For each vertex $v_i \in V$, create a subset $S_i = \{e \in E \mid v_i \text{ is connected to } e\}$.
+    \end{itemize}
+
+    Correctness:
+    \begin{itemize}
+        \item ($\Rightarrow$) If $D \subseteq V$ is a vertex cover of size $\le k$, every edge $e \in E$ is connected to at least one vertex $v_i \in D$. Thus, $\mathcal{C} = \{S_i \mid v_i \in D\}$ covers $U = E$ and has size $|\mathcal{C}| = |D| \le k$.
+        \item ($\Leftarrow$) Conversely, if $\mathcal{C} = \{S_{i_1}, \dots, S_{i_r}\}$ is a set cover of size $\le k$, every edge $e \in U$ belongs to at least one $S_{i_j}$, meaning $e$ is connected to $v_{i_j}$. Thus, $D = \{v_{i_1}, \dots, v_{i_r}\}$ is a vertex cover of size $\le k$.
+    \end{itemize}
+\end{enumerate}
+
+\newpage
+
+\section*{3. Integer Programming is NP-complete}
+
+\begin{enumerate}
+    \item[(a)] $\text{IP} \in \text{NP}$: Given an instance $(A, b)$, a verifier can check in polynomial time that every entry of $x$ is in $\{0, 1\}$ and compute $Ax$ to verify that $(Ax)_i \le b_i$ for all $i \in \{1, \dots, m\}$.
+
+    $\text{3-SAT} \le_P \text{IP}$:
+    Let $\Psi$ be a 3-CNF formula with variables $z_1, \dots, z_n$ and clauses $\Psi_1, \dots, \Psi_m$. Construct an IP instance $(A, b)$ with $n$ binary variables $x_1, \dots, x_n \in \{0, 1\}$, where $x_j = 1$ corresponds to $z_j = \text{True}$ and $x_j = 0$ corresponds to $z_j = \text{False}$.
+
+    For each clause $\Psi_i = (\ell_{i,1} \lor \ell_{i,2} \lor \ell_{i,3})$, define the linear expression $f(\ell)$ for a literal $\ell$ as:
+    \[
+        f(\ell) = 
+        \begin{cases} 
+            x_j & \text{if } \ell = z_j \\
+            1 - x_j & \text{if } \ell = \neg z_j
+        \end{cases}
+    \]
+    Clause $\Psi_i$ is satisfied iff $f(\ell_{i,1}) + f(\ell_{i,2}) + f(\ell_{i,3}) \ge 1$. Multiplying by $-1$ and moving constants to the right side yields a linear inequality of the form:
+    \[
+        -f(\ell_{i,1}) - f(\ell_{i,2}) - f(\ell_{i,3}) \le -1
+    \]
+    Expanding the $-(1 - x_j)$ terms and moving all constant $-1$ terms to the right side produces row $i$ of $Ax \le b$, where
+    $A_{i,j} = -\#(z_j\text{ positive occurrences in }\Psi_i) + \#(\neg z_j\text{ occurrences in }\Psi_i)$, and $b_i = \#(\text{negated literals in } \Psi_i) - 1$.
+    Constructing the $m \times n$ matrix $A$ and vector $b \in \mathbb{Z}^m$ is $O(mn)$, which is polynomial time.
+
+    Correctness:
+
+\begin{itemize}
+    \item ($\Rightarrow$) If $z \in \{\text{True}, \text{False}\}^n$ satisfies $\Psi$, every clause $\Psi_i$ has at least one true literal. Setting $x_j = 1$ iff $z_j = \text{True}$ gives $f(\ell_{i,1}) + f(\ell_{i,2}) + f(\ell_{i,3}) \ge 1$ for all $i \in \{1, \dots, m\}$, so $x \in \{0, 1\}^n$ satisfies $Ax \le b$.
+    \item ($\Leftarrow$) Conversely, if $x \in \{0, 1\}^n$ satisfies $Ax \le b$, then $f(\ell_{i,1}) + f(\ell_{i,2}) + f(\ell_{i,3}) \ge 1$ for each $i$, meaning at least one term $f(\ell_{i,r}) = 1$. Setting $z_j = \text{True}$ iff $x_j = 1$ satisfies at least one literal in every clause $\Psi_i$, so $\Psi$ is satisfiable.
+\end{itemize}
+\end{enumerate}
+
+\newpage
+
+\section*{4. Variants of 3-SAT}
+
+\begin{enumerate}
+    \item[(a)] $(3, \le 3)\text{-SAT} \in \text{NP}$:
+    Given a boolean assignment $z \in \{\text{True}, \text{False}\}^n$, a verifier can in polynomial time, confirm every clause has at least one true literal, and that each clause has at most 3 literals and each variable appears at most 3 times.
+
+    $\text{3-SAT} \le_P (3, \le 3)\text{-SAT}$:
+    Let $\Psi$ be a 3-CNF formula with $m$ clauses. For any variable $z$ that occurs $k \ge 4$ times in $\Psi$, introduce $k$ fresh variables $z^{(1)}, z^{(2)}, \dots, z^{(k)}$ and replace the $i$-th occurrence of $z$ (or $\neg z$) with $z^{(i)}$ (or $\neg z^{(i)}$). To force all copies to take the same truth value, enforce the cycle of implications $z^{(1)} \implies z^{(2)} \implies \dots \implies z^{(k)} \implies z^{(1)}$. Using the logical equivalence $(A \implies B) \equiv (\neg A \lor B)$, each implication translates into a 2-literal clause, so append the cycle of $k$ clauses:
+    \[
+        (\neg z^{(1)} \lor z^{(2)}) \land (\neg z^{(2)} \lor z^{(3)}) \land \dots \land (\neg z^{(k)} \lor z^{(1)})
+    \]
+    Repeating this for every variable with $k \ge 4$ yields a new formula $\Psi'$. Each added clause has $2 \le 3$ literals (while original clauses still have $3$), and each new variable $z^{(i)}$ appears once in an original clause and twice in its implication cycle ($\neg z^{(i)}$ and $z^{(i)}$) for $3$ total occurrences. Since $\Psi$ has $3m$ total literal occurrences, creating at most $3m$ new variables and $3m$ new clauses is $O(m)$, which is polynomial time.
+
+    Correctness:
+    \begin{itemize}
+        \item ($\Rightarrow$) If $z$ is a satisfying assignment for $\Psi$, assigning every fresh copy $z^{(i)}$ the same truth value as $z$ satisfies all modified original clauses and satisfies every implication clause $(\neg z^{(i)} \lor z^{(i+1)})$, so $\Psi'$ is satisfiable.
+        \item ($\Leftarrow$) Conversely, if $\Psi'$ has a satisfying assignment, the implication cycle $(\neg z^{(1)} \lor z^{(2)}) \land \dots \land (\neg z^{(k)} \lor z^{(1)})$ forces $z^{(1)} \equiv z^{(2)} \equiv \dots \equiv z^{(k)}$. Setting each original variable $z$ to this shared truth value satisfies every clause in $\Psi$.
+    \end{itemize}
+\newpage
+    \item[(b)] Proof that every instance of $(=3, \le 3)$-SAT is satisfiable.
+
+    Let $\Psi$ be an instance of $(=3, \le 3)$-SAT with clause set $\mathcal{C}$ and variable set $\mathcal{V}$. Construct a bipartite graph $G = (\mathcal{C} \cup \mathcal{V}, E)$ where there is an edge $(C, z) \in E$ for each occurrence of variable $z$ (as $z$ or $\neg z$) in clause $C$ (allowing parallel edges if $z$ appears multiple times in the same clause).
+
+    Consider any subset of clauses $S \subseteq \mathcal{C}$, and let $N(S) \subseteq \mathcal{V}$ be the set of variables appearing in $S$. Since every clause in $S$ has degree $3$, the number of edges connected to $S$ is $3|S|$. Each variable in $N(S)$ has degree at most $3$, so the number of edges connected to $N(S)$ is at most $3|N(S)|$. Because all edges connected to $S$ go to $N(S)$, we have:
+    \[
+        3|S| \le 3|N(S)| \implies |S| \le |N(S)|
+    \]
+    Since $|S| \le |N(S)|$ holds for every subset $S \subseteq \mathcal{C}$, $G$ admits a matching $M$ that covers every clause $C \in \mathcal{C}$, assigning each clause $C_i$ a distinct variable $z_{j_i}$.
+    For each matched pair $(C_i, z_{j_i}) \in M$, set $z_{j_i} = \text{True}$ if $z_{j_i}$ appears positively in $C_i$, and $z_{j_i} = \text{False}$ if it appears negated. Assign any unmatched variables arbitrarily.
+    
+    Finding a matching $M$ in the bipartite graph $G$ (which has $O(m)$ vertices and $3m$ edges) and assigning truth values to the variables takes polynomial time.
+    
+    Correctness:
+    \begin{itemize}
+        \item Because $M$ is a matching, each variable $z_{j_i}$ is matched to at most one clause $C_i$, so every variable receives a single truth value with no conflicting assignments.
+        \item Because $M$ covers every clause $C_i \in \mathcal{C}$, each clause $C_i$ is satisfied by its assigned literal on $z_{j_i}$, so $\Psi$ is always satisfiable.
+    \end{itemize}\end{enumerate}
+
+\end{document}

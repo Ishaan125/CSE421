@@ -1,0 +1,106 @@
+\documentclass[12pt]{article}
+\usepackage{fullpage}
+\usepackage{amssymb,amsmath}
+\usepackage{enumerate}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+
+\newtheorem{theorem}{Theorem}
+
+ \newcommand{\Header}[1]{\begin{center} {\Large\bf #1} \end{center}}
+ \newcommand{\header}[1]{\begin{center} {\large\bf #1} \end{center}}
+\setlength{\parindent}{0.0in}
+\setlength{\parskip}{1ex}
+
+\newcounter{enumResume}
+
+%\newif\ifnotes\notestrue
+\newif\ifnotes\notesfalse
+
+
+\DeclareMathOperator{\Tr}{Tr}
+\newcommand{\Id}{\mathbb I}
+\newcommand{\norm}[1]{\left\Vert#1\right\Vert}
+\newcommand{\set}[1]{\left\{#1\right\}}
+\newcommand{\bra}[1]{\left\langle #1 \right|}
+\newcommand{\ket}[1]{\left| #1 \right\rangle}
+\newcommand{\braket}[2]{\left\langle #1 \middle| #2 \right\rangle}
+\newcommand{\ketbra}[2]{\ket{#1}\!\bra{#2}}
+\newcommand{\dens}[1]{\ket{#1}\!\bra{#1}}
+\newcommand{\matwo}[4]{\left( \begin{array}{cc}#1& #2 \\ #3 &#4 \end{array} \right)}
+\newcommand\id{\mathbb I}
+\newcommand{\C}{\mathbb C}
+
+\begin{document}
+\header{CSE 421, Intro to Algorithms, Autumn 2026, HW 2}
+
+\medskip
+\section*{Problem 1: Function Ordering}
+$$f_6(n) \equiv f_7(n) \prec f_9(n) \prec f_4(n) \prec f_1(n) \prec f_3(n) \prec f_{10}(n) \prec f_2(n) \prec f_8(n) \prec f_5(n)$$
+
+* $f_6(n) = \Theta(f_7(n))$: $$f_7(n) = \frac{1}{100} \log\left((\log(\log n))^{999}\right) = \frac{999}{100} \log(\log(\log n)) = \frac{1}{100} f_6(n) \implies f_6(n) = \Theta(f_7(n))$$
+
+* $f_6(n), f_7(n) \prec f_9(n)$: $$\lim_{n \to \infty} \frac{\log(\log(\log n))}{\log n} = 0 \implies f_6(n) = O(f_9(n))$$
+
+* $f_9(n) \prec f_4(n)$: $$\lim_{n \to \infty} \frac{\log n}{n^2} = 0 \implies \log n = O(n^2)$$
+
+* $f_4(n) \prec f_1(n)$: $$f_4(n) = 2^{2\log n}, \quad f_1(n) = 2^{(\log n)^2} \quad \text{with } 2\log n = O((\log n)^2) \implies n^2 = O(n^{\log n})$$
+
+* $f_1(n) \prec f_3(n)$: $$\log f_1(n) = (\log n)^2, \quad \log f_3(n) = (\log n + \log 99)(\log n + O(1)) = (\log n)^2 + (\log 99)\log n + O(1)$$
+
+$$\frac{f_3(n)}{f_1(n)} = 2^{(\log 99)\log n + O(1)} = \Theta(n^{\log 99}) \to \infty \implies f_1(n) = O(f_3(n))$$
+
+* $f_3(n) \prec f_{10}(n)$: $$\log f_3(n) = \Theta((\log n)^2), \quad \log f_{10}(n) = n \log 3 = \Theta(n) \implies (\log n)^2 = O(n) \implies f_3(n) = O(3^n)$$
+
+* $f_{10}(n) \prec f_2(n)$: $$\lim_{n \to \infty} \frac{3^n}{100n!} = \frac{1}{100} \cdot \frac{3}{1} \cdot \frac{3}{2} \cdot \frac{3}{3} \cdots \frac{3}{n} = 0 \implies 3^n = O(100n!)$$
+
+* $f_2(n) \prec f_8(n)$: $$f_8(n) = 2^{n \log n} = n^n; \frac{100n!}{n^n} = 100 \cdot \frac{1}{n} \cdots \frac{n}{n} \leq \frac{100}{n} \cdot {1^{n-1}} \to 0 \implies 100n! = O(n^n)$$
+
+* $f_8(n) \prec f_5(n)$: $$f_8(n) = 2^{n \log n}, \quad f_5(n) = 2^{n^2} \quad \text{with } n \log n = O(n^2) \implies 2^{n \log n} = O(2^{n^2})$$
+
+\newpage
+\section*{Problem 2: Not Regular Famous – Tik-Tok Famous}
+
+\subsection*{(a)}
+Because views are earned only the first time each influencer tweets, reaching any vertex in a strongly connected component (SCC) allows the video to circulate along cycles and collect the views of all influencers in that SCC before moving forward.
+
+Run Tarjan's or Kosaraju's algorithm on $G$ to partition $V$ into SCC's $C_1, \dots, C_k$. Construct the DAG $G^{\text{SCC}} = (V^{\text{SCC}}, E^{\text{SCC}})$, where each node $C_i$ has weight equal to the sum of its vertices' views, $W(C_i) = \sum_{v \in C_i} w(v)$. Add a directed edge $(C_i, C_j)$ whenever an edge in $G$ goes from a vertex in $C_i$ to a vertex in $C_j$ ($i \neq j$).
+\newline \newline
+Topologically sort $G^{\text{SCC}}$. Let $C_{\text{start}}$ be the component containing $u$. Initialize $\text{dp}[C] = -\infty$ for all components and set $\text{dp}[C_{\text{start}}] = W(C_{\text{start}})$. Iterating through nodes in topological order, for each outgoing edge $(C, C')$, update:
+\[
+\text{dp}[C'] = \max(\text{dp}[C'], \text{dp}[C] + W(C')).
+\]
+
+\paragraph{Output:} Return $\max_{C} \text{dp}[C]$.
+
+\subsection*{(b)}
+
+Whenever the video reaches any vertex inside a SCC $C$, it allows the video to visit every single vertex in $C$ for views, and exit through any outgoing edge of $C$. Because condensing the SCCs yields a DAG, no component can ever be re-entered once left. Thus, the problem reduces to finding the maximum-weight path in the DAG starting at $C_{\text{start}}$, which dynamic programming over a topological ordering correctly/optimally computes.
+\newline \newline
+The algorithm runs in $O(|V| + |E|)$ time because computing the SCCs takes $O(|V| + |E|)$ time using Tarjan's or Kosaraju's algorithm.
+Building $G^{\text{SCC}}$, topological sorting, and running the single-source longest path DP each take linear time in the size of the graph, $O(|V| + |E|$).
+\newpage
+\section*{Problem 3: Bug Classification}
+
+\subsection*{(a)}Represent bugs as vertices $V = \{1, \dots, n\}$ and recorded pairs as undirected edges labeled \texttt{hostile} or \texttt{docile}. Store array $\text{species}[1 \dots n]$ initialized to $\text{NULL}$ and boolean array $\text{comp1}[1 \dots n]$ initialized to \texttt{false}.
+    Set $\text{species}[1] = A$ and comp1[1] = \texttt{true}. Run BFS from vertex $1$. For each edge $(u, v)$:
+        Let $\text{target} = \text{species}[u]$ if the edge is \texttt{docile}, else flip($\text{species}[u]$).
+        If $v$ is unvisited: set $\text{species}[v] = \text{target}$, $\text{comp1}[v] = \texttt{true}$, and enqueue $v$.
+        Else if $\text{species}[v] \neq \text{target}$: output \textbf{``Hypothesis false''}.
+    \newline\newline
+        For each remaining unvisited vertex $i$ ($\text{species}[i] = \text{NULL}$):
+        Set $\text{species}[i] = A$ and run BFS using the same edge consistency checks.
+        If a contradiction occurs, output \textbf{``Hypothesis false''}.
+    If no contradictions: for each $v \in V$, output $\text{species}[v]$ if $\text{comp1}[v]$ is \texttt{true}, else output \textbf{``insufficient information''}.
+
+\subsection*{(b)}
+Once an initial bug's species is assigned, the species of every bug reachable from it is strictly forced, docile edges require the same species, while hostile edges require opposite species. BFS propagates these forced labels within each component, meaning a contradiction occurs iff two different paths force conflicting species on the same bug, which correctly proves no valid assignment exists. Furthermore, any component disconnected from Bug 1 can have all of its species inverted while still satisfying every internal relationship; since both assignments are equally valid, its species relative to Bug 1 cannot be uniquely determined, justifying ``insufficient information''.
+\newline\newline
+$O(n + d)$ time and $O(n + d)$ space where n is the number of bugs and d is the number of recorded pairs. Graph construction takes $O(n + d)$ time, and the standard BFS visits every vertex and traverses every edge a constant number of times.
+
+\subsection*{(c)}Run BFS from part (a). If it outputs ``Hypothesis false'', output $0$. Count the total number of connected components $C$ in the graph (isolated vertices count as separate components).
+Fixing Bug 1 uniquely fixes its component ($1$ choice). Each of the other $C - 1$ components have $2$ valid assignments (swapping $A \leftrightarrow B$ preserves all edge constraints).
+Output $2^{C - 1}$.
+
+\end{document}

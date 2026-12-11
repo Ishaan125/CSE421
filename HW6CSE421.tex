@@ -1,0 +1,85 @@
+\documentclass[12pt]{article}
+\usepackage{fullpage}
+\usepackage{amssymb,amsmath}
+\usepackage{enumerate}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+
+\newtheorem{theorem}{Theorem}
+
+ \newcommand{\Header}[1]{\begin{center} {\Large\bf #1} \end{center}}
+ \newcommand{\header}[1]{\begin{center} {\large\bf #1} \end{center}}
+\setlength{\parindent}{0.0in}
+\setlength{\parskip}{1ex}
+
+\newcounter{enumResume}
+
+%\newif\ifnotes\notestrue
+\newif\ifnotes\notesfalse
+
+
+\DeclareMathOperator{\Tr}{Tr}
+\newcommand{\Id}{\mathbb I}
+\newcommand{\norm}[1]{\left\Vert#1\right\Vert}
+\newcommand{\set}[1]{\left\{#1\right\}}
+\newcommand{\bra}[1]{\left\langle #1 \right|}
+\newcommand{\ket}[1]{\left| #1 \right\rangle}
+\newcommand{\braket}[2]{\left\langle #1 \middle| #2 \right\rangle}
+\newcommand{\ketbra}[2]{\ket{#1}\!\bra{#2}}
+\newcommand{\dens}[1]{\ket{#1}\!\bra{#1}}
+\newcommand{\matwo}[4]{\left( \begin{array}{cc}#1& #2 \\ #3 &#4 \end{array} \right)}
+\newcommand\id{\mathbb I}
+\newcommand{\C}{\mathbb C}
+
+\begin{document}
+\header{CSE 421, Intro to Algorithms, Autumn 2026, HW 6}
+
+\medskip
+
+\section*{1. Alchemis-Tree}
+
+\begin{enumerate}
+    \item[(a)] Return 0. Every tree is a bipartite graph, meaning its vertices can be partitioned into nodes at even depths 
+    and nodes at odd depths, for example. Therefore, we can assign all vertices to A and B without any adjacent vertices sharing a container, 
+leaving C empty.
+    
+    \item[(b)] For each vertice $v \in T$ and container $c \in \{A, B, C\}$, let $DP[v][c]$ be the minimum total mass placed in container $C$ within $v$'s subtree when $v$ is assigned to $c$ (or $\infty$ if impossible). 
+Define $w(v, c) = q(v)$ if $c = C$, and $0$ otherwise. Base Cases (leaf $v$): $DP[v][c] = w(v, c)$ if $v$ is prelabeled with $c$. If $v$ is unlabeled: $DP[v][c] = w(v, c)$ for all $c \in \{A, B, C\}$. Recurse in post-order traversal order for internal node $v$ and $c \in \{A, B, C\}$: $$DP[v][c] = w(v, c) + \sum_{u \in \text{children}(v)} \min_{c' \in \{A, B, C\} \setminus \{c\}} DP[u][c']$$ 
+Output: Return $\min_{c \in \{A, B, C\}} DP[root][c]$. If it's $\infty$, return $\bot$ instead. Correctness:
+Because $T$ is a tree, fixing parent $v$'s container $c$ decouples its children's subtrees into independent subproblems that only require each child $u$ to avoid container $c$.
+Summing the min valid cost over all children $u$ along with $v$'s own cost $w(v, c)$ preserves optimal substructure, while $\infty$ propagates any unavoidable container conflicts up to the root. 
+Runtime: $O(n)$ because there are 3n DP states and each vertice $v$ has $3$ DP states, and computing them takes $O(\text{deg}(v))$ time, summing to $O\left(\sum_{v \in V} \text{deg}(v)\right) = O(n)$ across the tree.
+
+\newpage
+\section*{2. Choosing Pokemon}
+
+    \item[(a)] Copy the strengths of $P$ into a copy array and run Quickselect to find the $m$-th largest strength value, $T$.
+Count how many elements in the top $m$ have strength greater than $T$ ($greaterCount$), and set $tiesAllowed = m - greaterCount$.
+Scan $P$ from left to right, initializing an empty list $S$:
+If $p_i.\text{strength} > T$, append $p_i$ to $S$.
+If $p_i.\text{strength} == T$ and $tiesAllowed > 0$, append $p_i$ to $S$ and decrement $tiesAllowed$.
+Return $S$.
+
+The algorithm runs in $O(n)$. Finding the $m$-th largest strength $T$ via Quickselect is $O(n)$, and the linear scans to count elements greater than $T$ and build $S$ take $O(n)$.
+Picking $m$ Pokemon with the largest strengths maxes the total sum, and scanning $P$ from left to right guarantees that $S$ preserves the original order of $P$ while $tiesAllowed$ ensures at most $m$ elements are selected when duplicate strengths exist at the cutoff.
+    
+    \item[(b)] For each $1 \le i \le n$ and $1 \le k \le m$, let $DP[i][k]$ be the max total strength of a non-decreasing subsequence of length $k$ ending at $p_i$ (or $-\infty$ if none exists), and store parent[i][k] to reconstruct the sequence.
+Base Case: For all $1 \le i \le n$, set $DP[i][1]$ = $p_i$.strength and parent[i][1] = Null.
+Recurrence ($2 \le k \le m$, $1 \le i \le n$):$$DP[i][k] = p_i. \text{strength} + \max_{\substack{1 \le j < i \\ p_j.\text{strength} \le p_i.
+\text{strength}}} DP[j][k - 1]$$ Fill the table with $k$ increasing and $i$ increasing, since each entry depends on $k-1$ and earlier indices $j<i$.
+Record $\text{parent}[i][k] = j^*$ for the maximizing index $j^*$. Find $(i^*, k^*) = \max(_{1 \le i \le n,\, 1 \le k \le m} DP[i][k])$.
+Trace parent pointers backward from $(i^*, k^*)$ and reverse the list to output $S$.
+Correctness: Any valid non-decreasing sequence of length $k \ge 2$ ending at $p_i$ consists of a valid non-decreasing subsequence of length $k - 1$ ending at some $p_j$ ($j < i$) followed by $p_i$, provided $p_j.\text{strength} \le p_i.\text{strength}$.
+By transitivity, checking only the immediate predecessor $p_j$ guarantees the entire subsequence is non-decreasing, so maximizing over all valid $j < i$ satisfies optimal substructure.
+Runtime: $O(n^2 m)$. There are $n \cdot m$ DP states, and computing each state scans up to $i - 1 = O(n)$ previous indices, taking $O(n^2 m)$ time overall; finding the max takes $O(nm)$ and reconstructing $S$ takes $O(m)$.
+\newpage
+    \item[(c)] For every vertex $p \in P$ and integer $0 \le k \le m$, let $DP[p][k]$ be the max total strength of a connected subset of $k$ vertices inside $p$'s subtree and store split[p][k] to track child allocations.
+Base Cases: Set $DP[p][0] = 0$ for all $p \in P$. For each leaf $p$, set $DP[p][1] = p.\text{strength}$ and $DP[p][k] = -\infty$ for all $k \ge 2$.
+Recurrence (post-order traversal, $1 \le k \le m$): If $p$ has one child $v$: $DP[p][k] = p.\text{strength} + DP[v][k - 1]$. If $p$ has two children $v_L, v_R$:$$DP[p][k] = p.\text{strength} + \max_{0 \le j \le k - 1} \big(DP[v_L][j] + DP[v_R][k - 1 - j]\big)$$
+Record $\text{split}[p][k] = j^*$ for the maximizing $j^*$. Find $k^* = \max(_{0 \le k \le m} DP[root][k]$). Run a top-down recursion from $(root, k^*)$: if $k > 0$, include $p$ in $S$ and recurse on $(v_L, \text{split}[p][k])$ and $(v_R, k - 1 - \text{split}[p][k])$.
+Correctness: Because selecting any non-root node requires selecting its parent, any non-empty valid subset in $p$'s subtree must include $p$ and partition the remaining $k - 1$ slots between $p$'s left and right subtrees. Since the two subtrees are independent because they share no edges outside $p$, taking the maximum over all $0 \le j \le k - 1$ preserves optimal substructure.
+Runtime: $O(n m^2)$. There are $O(nm)$ DP states, and evaluating each state checks at most $k \le m$ splits, taking $O(nm^2)$ time; finding $k^*$ and reconstructing $S$ take $O(m)$ time.
+
+\end{enumerate}
+\end{document}

@@ -1,0 +1,150 @@
+\documentclass[12pt]{article}
+\usepackage{fullpage}
+\usepackage{amssymb,amsmath}
+\usepackage{enumerate}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+
+\newtheorem{theorem}{Theorem}
+
+ \newcommand{\Header}[1]{\begin{center} {\Large\bf #1} \end{center}}
+ \newcommand{\header}[1]{\begin{center} {\large\bf #1} \end{center}}
+\setlength{\parindent}{0.0in}
+\setlength{\parskip}{1ex}
+
+\newcounter{enumResume}
+
+%\newif\ifnotes\notestrue
+\newif\ifnotes\notesfalse
+
+
+\DeclareMathOperator{\Tr}{Tr}
+\newcommand{\Id}{\mathbb I}
+\newcommand{\norm}[1]{\left\Vert#1\right\Vert}
+\newcommand{\set}[1]{\left\{#1\right\}}
+\newcommand{\bra}[1]{\left\langle #1 \right|}
+\newcommand{\ket}[1]{\left| #1 \right\rangle}
+\newcommand{\braket}[2]{\left\langle #1 \middle| #2 \right\rangle}
+\newcommand{\ketbra}[2]{\ket{#1}\!\bra{#2}}
+\newcommand{\dens}[1]{\ket{#1}\!\bra{#1}}
+\newcommand{\matwo}[4]{\left( \begin{array}{cc}#1& #2 \\ #3 &#4 \end{array} \right)}
+\newcommand\id{\mathbb I}
+\newcommand{\C}{\mathbb C}
+
+\begin{document}
+\header{CSE 421, Intro to Algorithms, Autumn 2026, HW 4}
+
+\medskip
+\section*{Problem 1: Master Theorem Calculations}
+$$B < A < C$$
+
+A
+
+$$T(n) = 7T(n/2) + \Theta(n)$$
+
+Here, $a = 7$, $b = 2$, and $k = 1$.
+Since $a > b^k$, the master theorem applies with $f(n) = \Theta(n^{\log_b a})$.
+Therefore,
+$$T(n) = \Theta(n^{\log_2 7}) \approx \Theta(n^{2.81})$$
+
+B
+
+$$T(n) = 25T(n/5) + \Theta(n^2)$$
+
+Here, $a = 25$, $b = 5$, and $k = 2$.
+Since $a = b^k$ the master theorem applies with $f(n) = \Theta(n^k log(n))$.
+Therefore,
+$$T(n) = \Theta(n^2 \log n)$$
+
+C
+
+$$T(n) = 4T(n - 4) + \Theta(1)$$
+
+The Master Theorem does not apply here. At level $0$, there is $1$ subproblem of size $n$, contributing $\Theta(1)$ work.
+At level $1$, there are $4$ subproblems of size $n - 4$, contributing $4 \cdot \Theta(1)$ work.
+At level $i$, there are $4^i$ subproblems of size $n - 4i$, contributing $4^i \cdot \Theta(1)$ work.
+The recursion tree reaches a base case when $n - 4i \le 0 \implies i = \lceil n/4 \rceil$.
+
+Summing the work over all levels gives a geometric series:
+
+$$\sum_{i=0}^{\lceil n/4 \rceil} 4^i = \frac{4^{\lceil n/4 \rceil + 1} - 1}{4 - 1} = \Theta(4^{n/4}) = \Theta\left((4^{1/4})^n\right) = \Theta((\sqrt{2})^n) \approx \Theta(1.414^n)$$
+\newpage
+
+\section*{Problem 2: Finding a Local Minimum in a Grid}
+(a)
+
+If the subgrid is $1 \times 1$ or $2 \times 2$, query all entries and return the min.
+
+In an $m \times m$ subgrid, query the middle row $\lfloor m/2 \rfloor$ and middle column $\lfloor m/2 \rfloor$. Find their smallest entry $x = A[i, j]$.
+Query the valid adjacent neighbors of $x$ (up to $4$).
+If $x$ is smaller than all its neighbors, return $x$ as a local min.
+Otherwise, let $y$ be a smaller neighbor ($y < x$). Since $x$ is the min on the cross, $y$ must lie inside one of the four quadrants. Recurse on that $(m/2) \times (m/2)$ quadrant.
+
+(b)
+
+If the min $x$ on the cross is smaller than all neighbors, it is a valid local min.
+Otherwise, $x$ has an adjacent neighbor $y < x$. Because $x$ minimizes the cross, $y$ lies inside an adjacent quadrant $Q$.
+Starting at $y$ and greedily moving to decreasing neighbors, the path cannot cross the boundary into higher values. Since $Q$ is finite and entries are distinct, the path cannot cycle and must terminate at a local min inside $Q$.
+
+(c)
+
+Querying the middle row and middle column takes $2m - 1$ queries. Checking the $4$ neighbors of $x$ takes at most $4$ queries. Thus, non-recursive work is $\Theta(m)$.
+The algorithm recurses on only one subgrid of size roughly $(m/2) \times (m/2)$:
+
+$$T(n) = T(n/2) + \Theta(n)$$
+
+Here, $a = 1$, $b = 2$, and $k = 1$.
+Since $a < b^k$, the master theorem applies with $f(n) = \Theta(n^k)$.
+
+Therefore, the total number of queries is:
+
+$$T(n) = \Theta(n^1) = O(n)$$
+\newpage
+
+\section*{Problem 3: Counting Inversions}
+(a) 
+
+Modify Merge Sort to count inversions while sorting:
+
+Base Case: If the array has $0$ or $1$ element, return the array and $0$ inversions.
+Divide: Split array $A$ into equal halves, $L$ and $R$.
+Conquer: Recursively sort and count inversions in both halves:
+Left half: $(L_{\text{sorted}}, \text{inv}_L)$
+Right half: $(R_{\text{sorted}}, \text{inv}_R)$
+
+Merge and Count Split Inversions: Merge $L_{\text{sorted}}$ and $R_{\text{sorted}}$ using two pointers $i$ and $j$:
+If $L[i] \le R[j]$: Append $L[i]$ and advance $i$.
+If $R[j] < L[i]$: Append $R[j]$ and advance $j$. Since $L$ is sorted, $R[j]$ is smaller than $L[i]$ and every element after it in $L$. Add the count of remaining elements in $L$ to the inversion counter:
+
+$$\text{inv}_{\text{split}} = \text{inv}_{\text{split}} + (\text{length}(L) - i + 1)$$
+
+Output: Return the merged array and the total sum: $\text{inv}_L + \text{inv}_R + \text{inv}_{\text{split}}$.
+\newline\newline
+
+(b) 
+
+Any inversion pair must fall into one of three mutually exclusive cases:
+
+Left Inversions: Both elements are in $L$ (counted correctly by recursion on $L$).
+Right Inversions: Both elements are in $R$ (counted correctly by recursion on $R$).
+Split Inversions: The larger element starts in $L$ and the smaller starts in $R$.
+
+Correctness of the Merge Step:
+
+When merging, if an element $R[j]$ is smaller than $L[i]$, it is also smaller than every remaining element in $L$ because $L$ is sorted.
+Since all elements in $L$ originally appeared before all elements in $R$, each of these remaining elements forms a valid split inversion with $R[j]$.
+Because every element in $R$ is placed into the merged array exactly once, every split inversion is counted exactly once and without duplicates.
+\newline\newline
+(c)
+
+Recurrence: Dividing into $2$ subproblems of size $n/2$ with an $O(n)$ two-pointer merge gives:
+
+$$T(n) = 2T(n/2) + \Theta(n)$$
+
+$a = 2$, $b = 2$, $k = 1$
+Since $a = b^k$, the master theorem applies with $f(n) = \Theta(n^k log(n))$.
+
+$$T(n) = \Theta(n \log n) = O(n \log n)$$
+
+\end{document}

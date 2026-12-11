@@ -1,0 +1,99 @@
+\documentclass[12pt]{article}
+\usepackage{fullpage}
+\usepackage{amssymb,amsmath}
+\usepackage{enumerate}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+
+\newtheorem{theorem}{Theorem}
+
+ \newcommand{\Header}[1]{\begin{center} {\Large\bf #1} \end{center}}
+ \newcommand{\header}[1]{\begin{center} {\large\bf #1} \end{center}}
+\setlength{\parindent}{0.0in}
+\setlength{\parskip}{1ex}
+
+\newcounter{enumResume}
+
+%\newif\ifnotes\notestrue
+\newif\ifnotes\notesfalse
+
+
+\DeclareMathOperator{\Tr}{Tr}
+\newcommand{\Id}{\mathbb I}
+\newcommand{\norm}[1]{\left\Vert#1\right\Vert}
+\newcommand{\set}[1]{\left\{#1\right\}}
+\newcommand{\bra}[1]{\left\langle #1 \right|}
+\newcommand{\ket}[1]{\left| #1 \right\rangle}
+\newcommand{\braket}[2]{\left\langle #1 \middle| #2 \right\rangle}
+\newcommand{\ketbra}[2]{\ket{#1}\!\bra{#2}}
+\newcommand{\dens}[1]{\ket{#1}\!\bra{#1}}
+\newcommand{\matwo}[4]{\left( \begin{array}{cc}#1& #2 \\ #3 &#4 \end{array} \right)}
+\newcommand\id{\mathbb I}
+\newcommand{\C}{\mathbb C}
+
+\begin{document}
+\header{CSE 421, Intro to Algorithms, Autumn 2026, HW 7}
+
+\medskip
+
+\section*{1. A run of Edmonds-Karp}
+
+Max flow: 15
+
+Flow on each edge: s→d = 7, s→a = 3, s→e = 5,
+d→a = 0, d→c = 2, d→t = 5,
+a→b = 3,
+b→c = 2, b→e = 1,
+e→a = 0, e→c = 0, e→t = 6,
+c→t = 4
+
+Min cut: \((\{s,a,b,d\},\{e,c,t\})\)
+
+Min cut capacity: 15
+
+\newpage
+
+\section*{2. Dominos (not the pizza)}
+
+(a) Let $G = (V, E)$ be a graph where $V$ is the set of empty tiles on the $n \times n$ chessboard and $E$ contains edges between adjacent (not counting diagonals) empty tiles. Partition $V$ into two sets $L$ (tiles $(i, j)$ with $i + j$ even) and $R$ (tiles $(i, j)$ with $i + j$ odd). This graph is bipartite because every grid edge joins one tile with even $i+j$ and one tile with odd $i+j$.
+
+Create a dummy source $s$ and a dummy sink $t$. Add a directed edge $(s, u)$ of capacity $1$ for every $u \in L$, and a directed edge $(v, t)$ of capacity $1$ for every $v \in R$. For each edge $\{u, v\} \in E$ with $u \in L$ and $v \in R$, add a directed edge $(u, v)$ of capacity $1$. Run Ford-Fulkerson with $s$ as source and $t$ as sink, and output the value of the max flow.
+\newline\newline
+(b) Each legal $2 \times 1$ domino placement covers 2 adjacent empty tiles (not diagonals), corresponding to an edge in $E$. Making the game unplayable requires choosing a minimum set of tiles that hits every edge in $E$, which is a minimum vertex cover of $G$. 
+Because $G$ is bipartite, it's guaranteed that the size of a minimum vertex cover equals the max flow in $G$. The value of the max flow found by Ford-Fulkerson equals the maximum matching size, and thus the minimum number of additional X's needed.
+
+Runtime: $O(n^4)$. There are at most $n^2$ vertices and $O(n^2)$ edges in the flow network. 
+Since the capacity leaving $s$ is at most $n^2$, the max flow value is at most $n^2$, so Ford-Fulkerson runs in $O(m*c) = O(n^4)$ time.
+
+\newpage
+
+\section*{3. Max Flow in a “Dynamic” Network}
+
+(a) (i) Let $(S, T)$ be a minimum $s$-$t$ cut in the original network with capacity $f$. Increasing $c(u, v)$ by $1$ could raise the capacity of $(S, T)$ by $1$ if $u \in S$ and $v \in T$. By the Max-Flow Min-Cut Theorem, the new max flow is bounded by this cut's capacity, so it is at most $f + 1$.
+
+(ii) Increasing $c(u, v)$ by $k$ is equal to increasing $c(u, v)$ by $1$, $k$ times. Applying i, $k$ times shows that the max flow increases by at most $1$ per step, giving an increase of at most $k$.
+
+(iii) Suppose for contradiction that decreasing $c(u, v)$ by $1$ lowered the max flow from $f$ to at most $f - 2$. Then increasing $c(u, v)$ back up by $1$ would increase the max flow by at least $2$, contradicting i.
+
+(iv) Decreasing $c(u, v)$ by $k$ is equal to decreasing $c(u, v)$ by $1$, $k$ times. Applying iii, $k$ times shows that the max flow decreases by at most $1$ per step, giving a decrease of at most $k$.
+\newline
+\newline
+(b) Construct the residual graph $G_f$ with the capacity of $(u,v)$ changed to $r-f(u,v)$ and the capacity of $(v,u)$ changed to $f(u,v)$ (all other capacities are the same as $G$, except the existing flow). Run Ford-Fulkerson starting from $f$ (using BFS or DFS to find augmenting $s$-$t$ paths and updating $G_f$) until no augmenting path exists, then return the result flow $f'$.
+
+Because $r > c(u, v)$ and all other capacities remain unchanged, $f$ still satisfies all capacity constraints and flow conservation in $F'$, making it a valid initial flow. Once Ford-Fulkerson terminates with no $s$-$t$ paths in $G_f$, $f'$ is guaranteed to be a max flow for $F'$.
+
+$O(k \cdot (|V| + |E|))$.
+Constructing $G_f$ takes $O(|V| + |E|)$ time and each augmentation increases the flow value by at least $1$. By part aii., the max flow can increase by at most $k = r - c(u, v)$, so at most $k$ iterations occur, each taking $O(|V| + |E|)$ time via BFS/DFS.
+\newpage
+(c)
+If $f(u, v) \le r$, return $f$ since it's still a valid flow. Otherwise, let $x = f(u, v) - r$, set $f(u, v) = r$, and construct the residual graph $G_f$ with updated capacity $c'(u, v) = r$. 
+Repeat $x$ times: in $G_f$, check if there is a simple path from $u$ to $v$ via BFS/DFS; if so, augment $1$ unit of flow along that path in $G_f$ and update $f$; otherwise, find a simple path from $u$ to $s$ and a simple path from $t$ to $v$ via BFS/DFS and augment $1$ unit of flow along both of these paths. Update $G_f$ after each augmentation.
+
+Finally, run Ford--Fulkerson on $G_f$ until no augmenting $s$-$t$ path exists, and return the resulting flow $f'$.
+
+Because $f$ was a valid flow before reducing $f(u, v)$ by $x$, reducing $f(u, v)$ creates an excess of $x$ at $u$ and a deficit of $x$ at $v$. A residual $u \rightarrow v$ path reroutes 1 unit and restores 1 unit of imbalance at both vertices. If no such path exists, flow decomposition provides residual $u \rightarrow s$ and $t \rightarrow v$ paths; augmenting on $u \rightarrow s$ removes 1 unit of excess at $u$, while augmenting on $t \rightarrow v$ reduces flow leaving $v$ by 1 unit. In both cases, the residual augmentations preserve capacities and conservation at intermediate vertices. Repeating the operation $x$ times restores conservation at every vertex. Running Ford--Fulkerson from this valid flow then finds all remaining augmenting paths, guaranteeing a max flow $f'$.
+
+$O(k \cdot (|V| + |E|))$.
+Restoring flow conservation performs $x \le k$ augmentations in $G_f$, each taking $O(|V| + |E|)$ time via BFS/DFS. By part (a)(iv), the max flow decreased by at most $x \le k$, so Ford--Fulkerson performs at most $x \le k$ additional augmentations of $O(|V| + |E|)$ time each, giving $O(k \cdot (|V| + |E|))$ overall.
+\end{document}

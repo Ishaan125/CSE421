@@ -1,0 +1,86 @@
+\documentclass[12pt]{article}
+\usepackage{fullpage}
+\usepackage{amssymb,amsmath}
+\usepackage{enumerate}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+
+\newtheorem{theorem}{Theorem}
+
+ \newcommand{\Header}[1]{\begin{center} {\Large\bf #1} \end{center}}
+ \newcommand{\header}[1]{\begin{center} {\large\bf #1} \end{center}}
+\setlength{\parindent}{0.0in}
+\setlength{\parskip}{1ex}
+
+\newcounter{enumResume}
+
+%\newif\ifnotes\notestrue
+\newif\ifnotes\notesfalse
+
+
+\DeclareMathOperator{\Tr}{Tr}
+\newcommand{\Id}{\mathbb I}
+\newcommand{\norm}[1]{\left\Vert#1\right\Vert}
+\newcommand{\set}[1]{\left\{#1\right\}}
+\newcommand{\bra}[1]{\left\langle #1 \right|}
+\newcommand{\ket}[1]{\left| #1 \right\rangle}
+\newcommand{\braket}[2]{\left\langle #1 \middle| #2 \right\rangle}
+\newcommand{\ketbra}[2]{\ket{#1}\!\bra{#2}}
+\newcommand{\dens}[1]{\ket{#1}\!\bra{#1}}
+\newcommand{\matwo}[4]{\left( \begin{array}{cc}#1& #2 \\ #3 &#4 \end{array} \right)}
+\newcommand\id{\mathbb I}
+\newcommand{\C}{\mathbb C}
+
+\begin{document}
+\header{CSE 421, Intro to Algorithms, Autumn 2026, HW 3}
+
+\medskip
+\section*{Problem 1: Picking up a bunch of items}
+Construct an expanded state-space graph $G' = (V', E')$, where each state is a pair $(u, S)$ with $u \in V$ representing the current vertex and $S \subseteq [k]$ representing the set of items collected so far ($\vert{}V'\vert{} = n \cdot 2^k$). For every directed edge $(u, v) \in E$ and every subset $S \subseteq [k]$, add a directed edge from $(u, S)$ to $(v, S \cup L(v))$ with weight $w(u, v)$, accounting for any new items gathered at $v$ ($\vert{}E'\vert{} = m \cdot 2^k$).
+
+Run Dijkstra's algorithm on $G'$ starting from the initial state $(s, L(s))$, where $L(s)$ is the set of items at the starting vertex $s$. Maintain a distance table $\text{dist}[(u, S)]$ initialized to $\infty$ for all states except $\text{dist}[(s, L(s))] = 0$. Use a priority queue $Q$ to extract the state with the minimum distance and relax its outgoing edges.
+If the target state $(s, [k])$ is extracted from $Q$, return $\text{dist}[(s, [k])]$ as the minimum cost to collect all items and return to $s$. If $Q$ is exhausted without reaching $(s, [k])$, report that it is impossible to collect all items.
+
+Proof of Correctness: Every valid directed walk in $G$ starting and ending at $s$ that acquires all items corresponds to a directed path in $G'$ from $(s, L(s))$ to $(s, [k])$ with identical total weight. Because all edge costs are non-negative ($w(u, v) \ge 0$), edge weights in $G'$ are non-negative. Encoding the item $S$ directly into the state ensures that a path holding more items is never prematurely discarded in favor of a cheaper path holding fewer items. By the correctness of Dijkstra's algorithm on non-negative edge weights, the first time the target state $(s, [k])$ is extracted from $Q$, $\text{dist}[(s, [k])]$ is the globally optimal cost.
+
+Runtime: The expanded graph has $\vert{}V'\vert{} = n \cdot 2^k$ vertices and $\vert{}E'\vert{} = m \cdot 2^k$ edges since there are $2^k$ possible subsets of items. Using a min-heap, each priority queue operation takes $O(\log \vert{}V'\vert{}) = O(k + \log n)$. Relaxing all edges across the search yields an overall time complexity of $O(\vert{}E'\vert{} \log \vert{}V'\vert{}) = O(2^k m (k + \log n))$.
+
+\newpage
+\section*{Problem 2: Multi-coloring}
+a. Order the vertices arbitrarily as $v_1, v_2, \dots, v_n$. Available colors are indexed $\{1, 2, \dots, d+1\}$. Iterating through $i = 1, \dots, n$, examine all already-colored neighbors of $v_i$. Assign $v_i$ the lowest-indexed color in $\{1, \dots, d+1\}$ that has not been assigned to any of its neighbors. Since every vertex has degree at most $d$, $v_i$ has at most $d$ colored neighbors.
+\newline \newline
+b. Since $G$ is $3$-colorable, let $c: V \to \{1, 2, 3\}$ be a valid coloring. Vertex $v$ receives some color $c(v)$, so every neighbor $u \in N_v$ must receive one of the remaining two colors in $\{1, 2, 3\} \setminus \{c(v)\}$. Restricting $c$ to the subgraph $G[N_v]$ yields a proper coloring using only these 2 colors, meaning $G[N_v]$ is 2-colorable.
+\newline \newline
+c. Algorithm:
+Set $t = \lceil \sqrt{n} \rceil$. While there exists an uncolored vertex $v$ with degree at least $t$, take its neighborhood $N_v$ in the remaining graph. By part (b), $G[N_v]$ is 2-colorable. Find a 2-coloring of $G[N_v]$ using BFS/DFS, color $N_v$ using two fresh colors, and remove $N_v$ from the graph. Once all remaining vertices have degree less than $t$, color them greedily using at most $t + 1$ new colors via part (a).
+
+Correctness:
+Each iteration in the first phase 2-colors a neighborhood $N_v$ using two brand-new colors; this produces no internal edge conflicts by part (b) and no external conflicts because the color pair is disjoint from all other steps. The remaining subgraph has maximum degree $< t$, so greedy coloring with at most $t + 1$ fresh colors is valid by part (a). Since each phase removes vertices and uses mutually disjoint colors, the entire graph receives a proper coloring.
+
+Number of Colors:
+Each high-degree step eliminates at least $t \ge \sqrt{n}$ vertices, so the loop runs at most $n / \sqrt{n} = \sqrt{n}$ times and consumes at most $2\sqrt{n}$ colors. The low-degree phase uses at most $t + 1 \le \sqrt{n} + 2$ colors. In total, the algorithm uses at most $3\sqrt{n} + 2 = O(\sqrt{n})$ colors.
+
+Runtime:
+Store vetrices with degree at least $t$ in a queue. Finding and 2-coloring each neighborhood $N_v$ takes $O(\vert{}N_v\vert{} + \vert{}E(N_v)\vert{})$ time using BFS. Across all iterations, each vertex and its edges are processed at most once before deletion. Greedy coloring the remaining vertices takes $O(n + m)$ time. Thus, the overall running time is $O(n + m)$.
+
+\newpage
+\section*{Problem 3: Beans}
+a. A greedy rule is to sort bean types in descending order of cost per gallon $c_i$, taking as much of the most expensive bean first until its stock $s_i$ is exhausted or the carrying capacity $b$ is reached, then proceeding down the sorted list.
+Consider a counterexample with weight capacity $b = 10\text{ lbs}$ and two bean types: Bean 1 has $c_1 = \$10/\text{gal}$, $w_1 = 10\text{ lbs/gal}$, and stock $s_1 = 1\text{ gal}$; Bean 2 has $c_2 = \$6/\text{gal}$, $w_2 = 2\text{ lbs/gal}$, and stock $s_2 = 5\text{ gal}$. Because $c_1 > c_2$, the greedy rule chooses $1\text{ gallon}$ of Bean 1, consuming the full $10\text{ lbs}$ for a total value of $\$10$. In contrast, selecting all $5\text{ gallons}$ of Bean 2 also weighs $5 \times 2 = 10\text{ lbs} \le b$ but earns $5 \times \$6 = \$30$. So the greedy rule is not optimal in this case.
+\newline\newline
+b. For each bean type $i$, compute its value density $r_i = c_i / w_i$ representing dollars per pound. Sort the bean types so that $r_1 \ge r_2 \ge \dots \ge r_n$. With remaining capacity initially set to $W_{\text{rem}} = b$, greedily take $x_i = \min(s_i, \, W_{\text{rem}} / w_i)$ gallons of bean $i$, update $W_{\text{rem}} \gets W_{\text{rem}} - x_i w_i$, and repeat down the ordering until $W_{\text{rem}} = 0$ or all stock is exhausted.
+
+Proof of Optimality: Let $G$ be the greedy solution, and let $O$ be an optimal solution that shares the maximum possible weight with $G$. 
+If $O \neq G$, there must be some bean $i$ where the greedy solution took more weight than $O$. Because greedy always picks the remaining bean with the highest value-to-weight ratio, bean $i$ has ratio $r_i \ge r_j$ for any other bean $j$ that was picked instead of $i$.
+
+Since $O$ takes less of bean $i$, it must fill that carrying capacity with some other bean $j$ where $r_j \le r_i$.
+
+Now, modify $O$ by removing a small weight $\varepsilon > 0$ of bean $j$ and replacing it with the same weight $\varepsilon$ of bean $i$. 
+The total weight remains unchanged and still satisfies the limit $b$.
+The change in total value is $\varepsilon (r_i - r_j) \ge 0$, so the new solution's value is at least as high as $O$.
+The new solution shares more weight with the greedy choice $G$ than $O$ did.
+
+This contradicts our assumption that $O$ was the optimal solution sharing the most weight with $G$. Therefore, $O$ must equal $G$, proving that the greedy selection is optimal.
+
+\end{document}

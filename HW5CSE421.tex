@@ -1,0 +1,154 @@
+\documentclass[12pt]{article}
+\usepackage{fullpage}
+\usepackage{amssymb,amsmath}
+\usepackage{enumerate}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+
+\newtheorem{theorem}{Theorem}
+
+ \newcommand{\Header}[1]{\begin{center} {\Large\bf #1} \end{center}}
+ \newcommand{\header}[1]{\begin{center} {\large\bf #1} \end{center}}
+\setlength{\parindent}{0.0in}
+\setlength{\parskip}{1ex}
+
+\newcounter{enumResume}
+
+%\newif\ifnotes\notestrue
+\newif\ifnotes\notesfalse
+
+
+\DeclareMathOperator{\Tr}{Tr}
+\newcommand{\Id}{\mathbb I}
+\newcommand{\norm}[1]{\left\Vert#1\right\Vert}
+\newcommand{\set}[1]{\left\{#1\right\}}
+\newcommand{\bra}[1]{\left\langle #1 \right|}
+\newcommand{\ket}[1]{\left| #1 \right\rangle}
+\newcommand{\braket}[2]{\left\langle #1 \middle| #2 \right\rangle}
+\newcommand{\ketbra}[2]{\ket{#1}\!\bra{#2}}
+\newcommand{\dens}[1]{\ket{#1}\!\bra{#1}}
+\newcommand{\matwo}[4]{\left( \begin{array}{cc}#1& #2 \\ #3 &#4 \end{array} \right)}
+\newcommand\id{\mathbb I}
+\newcommand{\C}{\mathbb C}
+
+\begin{document}
+\header{CSE 421, Intro to Algorithms, Autumn 2026, HW 5}
+
+\medskip
+\section*{1. More beans}
+
+\begin{enumerate}
+    \item[(a)]
+    
+    Allowed planter capacities: $M = [1, 3, 4]$, Total number of beans: $n = 6$
+    
+    The algorithm checks the largest capacity $\le 6$, which is $4$. It uses one planter of size $4$, leaving 2 beans.
+    Next, it checks the next largest capacity, which is $3$. Since $2 < 3$, the condition $n \ge M[i]$ fails, and it skips this capacity.
+    Finally, it checks capacity $1$, using two planters of size $1$ to cover the remaining $2$ beans.
+    
+    The greedy algorithm uses a total of 3 planters (one size $4$ and two size $1$).
+    However, if we instead use two planters of size 3, we successfully plant all $6$ beans using only 2 planters. 
+    Since the optimal solution uses $2$ planters and the greedy algorithm uses 3, the greedy algorithm is not optimal, proving this is a valid counterexample.
+
+    \item[(b)]
+    
+    Let the recursive function be defined as DP(n).
+    The recursive function takes a single non-negative integer as input representing the number of beans remaining to plant (an integer in $\{0, 1, \dots, n\}$), and outputs an integer representing the minimum number of planters required to plant all of those remaining beans.
+
+    \item[(c)]
+
+    $$\text{DP}(0) = 0$$
+    $$\text{DP}(n) = \infty \quad \text{for all } n < 0$$
+    $$\text{DP}(n) = 1 + \min_{v \in M, \, v \le n} \text{DP}(n - v)$$
+
+    \item[(d)]
+    
+    To plant $n$ beans, the first planter must contain some valid quantity $v$ chosen from the allowed list $M$ (where $v \le n$). Testing every possible valid $v \le n$ ensures that we don't miss the optimal choice for the first planter. 
+    
+    Once we place $v$ beans into the first planter, we are left with an independent subproblem of placing the remaining $n - v$ beans using the same set of capacities. By taking the minimum over all valid choices of $v$ and adding $1$ for the planter we just used, we guarantee the optimal substructure and exhaust all of the possible valid configurations.
+
+    \item[(e)]    
+
+    Filling Order: Use a 1D memoization array of size $n + 1$, indexed from $0$ to $n$. We fill the table iteratively in increasing order from $0$ up to $n$. This guarantees that whenever we need $\text{DP}(n - v)$, it has already been computed and stored.
+    
+    Runtime: There are $n + 1$ subproblems to solve, and for each subproblem, we iterate through at most $|M|$ possible capacities to find the minimum. Thus, the total runtime is $O(n \cdot |M|)$.
+
+    \item[(f)]
+    
+    The final answer is stored at the end of the table at DP(n).
+
+\end{enumerate}
+\newpage
+\section*{2. Sally's Skittles}
+
+\begin{enumerate}
+    \item[(a)] Adjacent removals: At any stage, the set of skittles Sally has eaten forms a contiguous range $A[i \dots j]$ of the original sequence. 
+    
+    Let $\text{DP}(i, j)$ be the maximum happiness achievable after having already eaten the subarray $A[i \dots j]$. Set A[0] and A[n+1] to null.
+
+    Base Case: $\text{DP}(1, n) = 0$
+
+    Recurrence Relation (the inner $\{ \}$ are an indicator function that evaluates to $1$ if the condition is true and $0$ otherwise):
+    $$\text{DP}(i, j) = \max \begin{cases} 
+    \text{DP}(i-1, j) + 1\{i > 2, \, j < n, \, A[i-2] = A[i-1] = A[j+1]\} & \text{if } i > 1 \\
+    \text{DP}(i, j+1) + 1\{i > 1, \, j < n-1, \, A[i-1] = A[j+1] = A[j+2]\} & \text{if } j < n
+    \end{cases}$$
+
+    Sally can pick any initial skittle $k \in \{1, \dots, n\}$. Thus, the final answer is:
+    $$\max_{1 \le k \le n} \Big( \text{DP}(k, k) + 1\{1 < k < n, \, A[k-1] = A[k] = A[k+1]\} \Big)$$
+
+    Correctness: The eaten skittles always form a contiguous interval because Sally must pick an element adjacent to the gap. Once the gap is $A[i \dots j]$, the only available choices are $A[i-1]$ and $A[j+1]$, whose neighbors are completely determined by the elements bordering the gap. Checking both expansion directions for all possible first removals covers all valid sequences.
+
+    Runtime: Fill an $n \times n$ table in decreasing order of length. There are $O(n^2)$ states, each taking $O(1)$ time to compute. Testing all $n$ initial removals takes $O(n)$ time. Total runtime is $O(n^2)$.
+
+    \item[(b)] Arbitrary removals: Let $\text{DP}(i, j)$ be the maximum happiness obtained from clearing the subarray $A[i \dots j]$, assuming $A[i-1]$ and $A[j+1]$ are its surrounding neighbors at the moment of clearance.
+
+    Base Case: $\text{DP}(i, j) = 0 \quad \text{for all } i > j$
+
+    Recurrence Relation:
+    We choose the \textit{last} skittle $k \in \{i, \dots, j\}$ eaten in this interval:
+    $$\text{DP}(i, j) = \max_{i \le k \le j} \Big( \text{DP}(i, k-1) + \text{DP}(k+1, j) + 1\{1 < i \le j < n, \, A[i-1] = A[k] = A[j+1]\} \Big)$$
+
+    The final answer is stored at $\text{DP}(1, n)$.
+
+    Correctness: In any optimal removal sequence of $A[i \dots j]$, some element $A[k]$ is removed last. Since $A[k]$ remains until the end, removals within $A[i \dots k-1]$ and $A[k+1 \dots j]$ cannot interact with each other, creating two independent subproblems. Taking the maximum over all choices of $k$ guarantees optimal substructure and exhaustiveness.
+
+    Runtime: Fill an $(n+2) \times (n+2)$ table in increasing order of length. There are $O(n^2)$ subproblems, and each considers at most $n$ split points $k$. Total runtime is $O(n^3)$.
+
+\end{enumerate}
+\newpage
+
+\section*{3. The Cat and Mouse game}
+
+\begin{enumerate}
+    \item[(a)] $O(mn^3)$ Algorithm:
+    A configuration is a tuple $(v, w, b)$, where $v \in V$ is the Cat's position, $w \in V$ is the Mouse's position, and $b \in \{0, 1\}$ denotes whose turn it is ($0$ for Cat, $1$ for Mouse). There are $2n^2$ configurations. If the Cat can force a win, it never repeats a configuration; repeating a state means the Mouse can force an infinite cycle and avoid capture. Thus, any winning Cat strategy takes at most $T = 2n^2$ moves.
+
+    Let $\text{CatWin}(v, w, b, t)$ be true if the Cat can force a win from $(v, w, b)$ within $t$ moves.
+
+    Base Cases ($t = 0$):
+    $$\text{CatWin}(v, v, b, 0) = \text{true} \quad \text{for all } v, b$$
+    $$\text{CatWin}(v, w, b, 0) = \text{false} \quad \text{for all } v \ne w, b$$
+
+    Recurrence for $t > 0$:
+    If $v = w$, $\text{CatWin}(v, v, b, t) = \text{true}$. Otherwise:
+    \begin{itemize}
+        \item If $b = 0$ (Cat's turn):
+        $$\text{CatWin}(v, w, 0, t) = \bigvee_{v' \in N(v)} \text{CatWin}(v', w, 1, t - 1)$$
+        \item If $b = 1$ (Mouse's turn):
+        $$\text{CatWin}(v, w, 1, t) = \bigwedge_{w' \in N(w)} \text{CatWin}(v, w', 0, t - 1)$$
+    \end{itemize}
+
+    Output Cat-win if $\text{CatWin}(v, w, b, 2n^2)$ is true, else Mouse-win.
+
+    Correctness: The Cat chooses the move that guarantees a win ($\exists$), while the Mouse prevents capture by evading if any legal move avoids it ($\forall$). Bounding by $2n^2$ steps exhaustively checks all cycle-free paths; any uncaptured path represents infinite evasion (Mouse-win).
+
+    Runtime: We iterate over $t$ from $1$ to $2n^2$. For each $t$:
+    \begin{itemize}
+        \item Cat transitions take $\sum_{w} \sum_{v} \deg(v) = n \cdot 2m = O(mn)$ time.
+        \item Mouse transitions take $\sum_{v} \sum_{w} \deg(w) = n \cdot 2m = O(mn)$ time.
+    \end{itemize}
+    Across all $2n^2$ time steps, the total runtime is $O(mn \cdot n^2) = O(mn^3)$.
+\end{enumerate}
+\end{document}
